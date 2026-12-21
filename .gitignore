@@ -1,0 +1,22 @@
+# 実行の結果 (スクリーンショット、校正、UxPlay のログ) は端末やネットワークの情報を含むので上げない
+out/
+
+# Python
+__pycache__/
+*.pyc
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.iml
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# 公開しない手元用の手順 (社内のサイト、ステージングなど)
+scenarios/local/

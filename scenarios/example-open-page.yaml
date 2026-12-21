@@ -1,0 +1,8 @@
+# 例: ブラウザでページを開いて撮る。絵 (テンプレート) を使わないので、そのまま誰でも流せる
+#   iPhone: Safari を前に出しておく / Android: そのままでよい
+name: example.com を開いて撮る
+steps:
+  - shot: はじめ
+  - open_url: https://example.com/
+  - wait_stable: 20
+  - shot: 開いたページ
