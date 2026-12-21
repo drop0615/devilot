@@ -48,6 +48,7 @@ Basic 認証は、どちらの端末も最初の 1 回は人が入力した。
 | `devilot_open_url(url, device)` | ブラウザで開く |
 | `devilot_run_scenario(path, device)` | 手順ファイルを流して、結果と report.html の場所を返す |
 | `devilot_relay_restart()` | 中継と iPhone の Bluetooth が切れたとき起こし直す |
+| `devilot_relay_keyboard(on)` | 中継がキーボードも名乗るか (既定オフ = マウスだけ)。iPhone で打つ・キーを押すときだけオン |
 
 `device` は `iphone` か `android` (空なら `out/target.txt` の既定)。
 

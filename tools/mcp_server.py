@@ -74,7 +74,8 @@ def devilot_tap(x: float, y: float, device: str = "") -> str:
 
 @mcp.tool()
 def devilot_type(text: str, device: str = "") -> str:
-    """文字を打つ (英数字と記号。日本語は不可)。先に入力欄を押しておく。"""
+    """文字を打つ (英数字と記号。日本語は不可)。先に入力欄を押しておく。
+    iPhone では中継のキーボードをオンにしておく (devilot_relay_keyboard)。"""
     dev = _use(device)
     with _quiet():
         d.type_text(text)
@@ -121,13 +122,25 @@ def devilot_relay_restart() -> str:
 
 
 @mcp.tool()
+def devilot_relay_keyboard(on: bool) -> str:
+    """iPhone の中継がキーボードも名乗るかを切り替える。既定はオフ (マウスだけ)。
+    devilot_type / devilot_key / devilot_open_url を iPhone で使うときだけオンにする。
+    オンの間は iPhone の画面キーボードが出ない。切り替えると数秒切れて、つながり直す。"""
+    with _quiet():
+        ok = d.relay_keyboard(on)
+    mode = "マウス + キーボード" if on else "マウスのみ"
+    return f"{mode} に切り替えました" + ("" if ok else "。ただ、まだつながっていません")
+
+
+@mcp.tool()
 def devilot_status() -> str:
     """今の設定と、つながり具合を返す。"""
     lines = [f"既定の端末: {d.target()}", f"iPhone の映像: {d.source()}"]
     try:
         lines.append("adb: " + " / ".join(l for l in d.adb("devices").splitlines()[1:] if l.strip()))
         lines.append("中継 (Bluetooth): " + ("接続中" if d.relay_connected()
-                                             else "未接続か停止中 (devilot_relay_restart で起こし直す)"))
+                                             else "未接続か停止中 (devilot_relay_restart で起こし直す)")
+                     + " / " + ("マウス + キーボード" if d.relay_keyboard() else "マウスのみ"))
     except Exception as e:
         lines.append(f"adb: エラー {e}")
     lines.append("UxPlay: " + ("動いている" if d.UXPLAY_PID.exists() else "止まっている"))

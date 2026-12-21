@@ -15,6 +15,7 @@ iPhone の画面の見方は 2 通り (out/source.txt で切り替え):
   python tools/devilot.py source airplay|camera 画面の見方を切り替える
   python tools/devilot.py key cmd+l | type TEXT | open URL
   python tools/devilot.py relay restart         中継を起こし直す (iPhone との Bluetooth が切れたとき)
+  python tools/devilot.py relay keyboard on|off 中継がキーボードも名乗るか (既定 off = マウスだけ。on の間は iPhone の画面キーボードが出ない)
   python tools/devilot.py shot [out.png]        今の映像を保存
   python tools/devilot.py calibrate             位置合わせ (ポインターを動かして映像上で測る)
   python tools/devilot.py point X Y             映像上の (X, Y) へポインターを動かす (押さない)
@@ -96,7 +97,9 @@ ANDROID_SERIAL = os.environ.get("DEVILOT_ANDROID_SERIAL")
 def relay(action, **extras):
     args = ["shell", "am", "start-foreground-service", "-n", SERVICE, "-a", f"io.github.drop0615.devilot.relay.{action}"]
     for k, v in extras.items():
-        if isinstance(v, str):
+        if isinstance(v, bool):
+            args += ["--ez", k, "true" if v else "false"]
+        elif isinstance(v, str):
             # adb shell は向こうの sh で解釈し直すので、文字列は ' で囲む
             args += ["--es", k, "'" + v.replace("'", "'\\''") + "'"]
         else:
@@ -118,12 +121,21 @@ def key(combo):
     code = KEYS.get(k) or (0x04 + ord(k) - ord("a") if len(k) == 1 and k.isalpha() else None)
     if code is None:
         raise SystemExit(f"知らないキー: {combo}")
+    need_keyboard()
     relay("KEY", mod=m, code=code)
+
+
+def need_keyboard():
+    """iPhone へキーを送る前に、中継がキーボードも名乗っているか確かめる (既定はマウスだけ)。"""
+    if not relay_keyboard():
+        raise SystemExit("中継はマウスのみです。キー入力を使うときは: python tools/devilot.py relay keyboard on\n"
+                         "(オンの間は iPhone の画面キーボードが出なくなる)")
 
 
 def type_text(text):
     if target() == "android":
         return android.type_text(text)
+    need_keyboard()
     relay("TYPE", text=text)
     time.sleep(0.05 * len(text) + 0.3)
 
@@ -442,9 +454,27 @@ def relay_restart():
     return False
 
 
+def _relay_notice():
+    return adb("shell", "dumpsys", "notification", "--noredact", serial=RELAY_SERIAL)
+
+
 def relay_connected():
-    n = adb("shell", "dumpsys", "notification", "--noredact", serial=RELAY_SERIAL)
-    return "接続中" in n
+    return "接続中" in _relay_notice()
+
+
+def relay_keyboard(on=None):
+    """中継がキーボードも名乗っているか。on を渡すと切り替える (iPhone は数秒切れて、つながり直す)。
+
+    既定はマウスだけ。キーボードも名乗ると、iPhone は画面のキーボードを出さなくなる。"""
+    if on is None:
+        return "マウス + キーボード" in _relay_notice()
+    relay("KEYBOARD", on=bool(on))
+    for _ in range(15):
+        time.sleep(1)
+        n = _relay_notice()
+        if "接続中" in n and (("マウス + キーボード" in n) == bool(on)):
+            return True
+    return False
 
 
 # ---------------------------------------------------------------- Android (adb で直接)
@@ -517,6 +547,13 @@ def main(argv):
         OUT.mkdir(exist_ok=True)
         (OUT / "target.txt").write_text(rest[0], encoding="utf-8")
         print(f"操作する端末: {rest[0]}")
+    elif cmd == "relay" and rest[:1] == ["keyboard"]:
+        if len(rest) < 2:
+            print("マウス + キーボード" if relay_keyboard() else "マウスのみ")
+        else:
+            on = rest[1] == "on"
+            ok = relay_keyboard(on)
+            print(("マウス + キーボード" if on else "マウスのみ") + (" に切り替えて、つながりました" if ok else " に切り替えましたが、つながっていません"))
     elif cmd == "relay":
         print("接続中" if relay_restart() else "つながりません (iPhone の Bluetooth を確認)")
     elif cmd == "key":

@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.Switch;
 import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -53,6 +54,15 @@ public class MainActivity extends Activity implements HidPeripheral.Listener {
             startActivityForResult(i, REQ_DISCOVERABLE);
         });
         findViewById(R.id.connect).setOnClickListener(v -> pickHost());
+
+        // 既定はマウスだけ。キーボードも名乗ると iPhone の画面キーボードが出なくなるので、要るときだけオンにする
+        Switch kb = findViewById(R.id.keyboard);
+        kb.setChecked(HidPeripheral.keyboardPref(this));
+        kb.setOnCheckedChangeListener((v, on) -> {
+            HidPeripheral h = HidService.peripheral();
+            if (h != null) h.setKeyboard(on);
+            else getSharedPreferences("relay", MODE_PRIVATE).edit().putBoolean("keyboard", on).apply();
+        });
 
         TouchpadView pad = findViewById(R.id.touchpad);
         pad.setSink(new TouchpadView.Sink() {

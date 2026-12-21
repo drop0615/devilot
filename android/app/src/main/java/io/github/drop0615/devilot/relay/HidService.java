@@ -51,7 +51,8 @@ public class HidService extends Service implements HidPeripheral.Listener {
             stopSelf();
             return START_NOT_STICKY;
         }
-        startForeground(NOTIFICATION_ID, buildNotification("待機中"),
+        startForeground(NOTIFICATION_ID, buildNotification("待機中 ("
+                        + (HidPeripheral.keyboardPref(this) ? "マウス + キーボード" : "マウスのみ") + ")"),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         if (peripheral == null) {
             peripheral = new HidPeripheral(this, this);
@@ -66,6 +67,7 @@ public class HidService extends Service implements HidPeripheral.Listener {
      * PC から adb で送る簡易コマンド (手順 2 の仮の道)。例:
      *   adb shell am start-foreground-service -n io.github.drop0615.devilot.relay/.HidService -a io.github.drop0615.devilot.relay.MOVE --ei dx 100 --ei dy 0
      * アクション: MOVE (dx, dy) / CORNER / CLICK / RCLICK / SCROLL (amount) / TYPE (text)
+     *   / KEYBOARD (--ez on true|false … キーボードも名乗るか。既定はマウスのみ)
      */
     private void runCommand(Intent i) {
         String a = i.getAction();
@@ -89,6 +91,7 @@ public class HidService extends Service implements HidPeripheral.Listener {
                 break;
             }
             case "SCROLL": peripheral.scroll(i.getIntExtra("amount", 0)); break;
+            case "KEYBOARD": peripheral.setKeyboard(i.getBooleanExtra("on", false)); break;
             case "KEY": // 修飾キー (1=Ctrl 2=Shift 4=Alt 8=Cmd) とキーコード 1 つ
                 peripheral.tapKey(i.getIntExtra("mod", 0), i.getIntExtra("code", 0));
                 break;
@@ -129,7 +132,8 @@ public class HidService extends Service implements HidPeripheral.Listener {
         if (uiListener != null) uiListener.onConnectionChanged(device, connected);
         if (peripheral != null) {
             getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(
-                    connected ? "接続中: " + HidPeripheral.name(device) : "待機中"));
+                    (connected ? "接続中: " + HidPeripheral.name(device) : "待機中")
+                            + " (" + peripheral.mode() + ")"));
         }
     }
 

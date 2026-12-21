@@ -20,10 +20,31 @@ iPhone は、外から自動で操作する道が Mac 以外にほとんどな�
 そこで **Android のスマホを Bluetooth のマウス・キーボードにして** iPhone を動かし、
 画面は **AirPlay で PC に受け取って** 見る。
 
-```
-              ┌──────── USB (adb) ────────> Android (中継役) ──Bluetooth HID──> iPhone
-Windows PC ───┤                                                                  │
-              └<───────────── 画面 (AirPlay ミラーリング → UxPlay) ───────────────┘
+```mermaid
+flowchart LR
+    AI["Claude Code<br/>(AI に頼む)"] -->|呼び出す| DV
+    SC["手順ファイル<br/>(YAML)"] -->|流す| DV
+    REP["結果レポート<br/>(スクリーンショット付き)"] <-.-|残す| DV["Devilot 本体 (PC)<br/>画面を見て、押す場所を決める"]
+
+    subgraph IOS["iPhone を動かすとき"]
+        direction LR
+        RELAY["中継役の Android<br/>(マウスになる)"] ==>|"Bluetooth<br/>マウスで操作"| IPHONE["iPhone"]
+        UX["PC の UxPlay<br/>(画面の受け取り)"] <-.-|"AirPlay<br/>画面を映す"| IPHONE
+    end
+
+    subgraph AND["Android を動かすとき"]
+        direction LR
+        ANDROID["Android<br/>(試す端末)"]
+    end
+
+    DV ==>|"USB<br/>動かし方を送る"| RELAY
+    DV <-.-|画面| UX
+    DV <==>|"USB (adb)<br/>操作も画面も"| ANDROID
+
+    classDef device fill:#eef6ff,stroke:#3b82f6,color:#1e3a8a
+    classDef tool fill:#f6f6f6,stroke:#888,color:#222
+    class RELAY,IPHONE,ANDROID device
+    class AI,SC,DV,REP,UX tool
 ```
 
 | 部分 | やり方 |
@@ -109,6 +130,10 @@ $env:DEVILOT_TARGET = "android"; python tools/scenario.py scenarios/example.yaml
 
 ## できないこと・注意
 
+- **中継は既定でマウスだけ。** キーボードとしても名乗ると、iPhone は「物理キーボードがある」と見て画面のキーボードを出さなくなるため。
+  PC から文字やキー (⌘L など) を送るときだけ `python tools/devilot.py relay keyboard on` (中継アプリの「キーボードも使う」でも同じ)。
+  切り替えは数秒で、ペアリングはやり直さなくてよい。ただし iPhone は**ペアリングしたときの名乗り方を覚えている**。
+  以前の版 (マウス + キーボード) でペアリングした iPhone は、一度「このデバイスの登録を解除」してペアリングし直すと、画面のキーボードが出るようになる
 - iPhone に打てる文字は英数字と記号だけ (US 配列)。日本語は打てない
 - iPhone はボタンの上でポインターの形が変わるので、映像で見つからないことがある (そのときは見込みの位置を信じる)
 - ミラーリングをつなぎ直したり、端末の向きを変えたら `calibrate` をやり直す
