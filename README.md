@@ -86,6 +86,9 @@ python tools/devilot.py airplay start   # UxPlay を窓なしで起動
 
 iPhone のコントロールセンター > 画面ミラーリング > **Devilot** を選ぶ。初回は Windows ファイアウォールで `uxplay.exe` を許可する。
 
+位置合わせ (`calibrate`) は、iPhone で**設定アプリのトップなど、明るくて単純な画面**を開いてから行う。
+ホーム画面では、ポインターが乗ったアイコンやウィジェットが大きくなって取り違えるので、失敗する。
+
 ```powershell
 python tools/devilot.py calibrate       # 位置合わせ (ミラーリングをつなぎ直したら毎回)
 python tools/devilot.py shot out/now.png

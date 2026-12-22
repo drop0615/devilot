@@ -17,7 +17,7 @@ iPhone の画面の見方は 2 通り (out/source.txt で切り替え):
   python tools/devilot.py relay restart         中継を起こし直す (iPhone との Bluetooth が切れたとき)
   python tools/devilot.py relay keyboard on|off 中継がキーボードも名乗るか (既定 off = マウスだけ。on の間は iPhone の画面キーボードが出ない)
   python tools/devilot.py shot [out.png]        今の映像を保存
-  python tools/devilot.py calibrate             位置合わせ (ポインターを動かして映像上で測る)
+  python tools/devilot.py calibrate             位置合わせ (ポインターを動かして映像上で測る。設定アプリなど明るく単純な画面で。ホーム画面は不可)
   python tools/devilot.py point X Y             映像上の (X, Y) へポインターを動かす (押さない)
   python tools/devilot.py tap X Y               映像上の (X, Y) を押す
   python tools/devilot.py corner | click        そのまま送る
@@ -348,7 +348,9 @@ def calibrate(verbose=True):
     py = find_new(f1, f2, old_xy=px, roi=roi)
 
     if p0 is None or px is None or py is None:
-        raise SystemExit(f"ポインターが映像で見つかりません: origin={p0} right={px} down={py}")
+        raise SystemExit(f"ポインターが映像で見つかりません: origin={p0} right={px} down={py}\n"
+                         "iPhone で設定アプリのトップなど、明るくて単純な画面を開いてから、やり直してください\n"
+                         "(ホーム画面は不可。ポインターが乗ったアイコンやウィジェットが大きくなり、取り違える)")
 
     A = np.column_stack([(px - p0) / SPAN, (py - p0) / SPAN])  # 単位 → px
     calib = {"origin_units": list(ORIGIN), "origin_px": p0.tolist(), "A": A.tolist(), "roi": list(roi) if roi else None,
