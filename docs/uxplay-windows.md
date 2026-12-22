@@ -54,3 +54,13 @@ python tools/devilot.py airplay start
 - iPhone のコントロールセンター > 画面ミラーリング > **Devilot**
 - 窓は出ない。映像は `out/frames/` に JPEG で 1 コマずつ書かれる
   (UxPlay の `-vs "jpegenc ! multifilesink ..."`。UxPlay は `-vs` の文字列をそのまま GStreamer の流れに足すので、窓の代わりにファイルへ書かせられる)
+
+## 引っかかりやすい所 (2026-12-22、別の PC で入れたとき)
+
+- **MSYS2 のインストーラーが 10 分以上止まる。** `pacman-key --refresh-keys` (鍵サーバーへの通信) で待っていた。
+  その `gpg` を止めたら先へ進み、インストールは終わった
+- **PowerShell 5.1 から `bash -lc '...'` に `"` 入りのコマンドを渡すと、引用符が落ちる。** スクリプトファイルにして渡すと確実
+- **winget で入れた adb が、最初の `adb devices` で固まる。** サーバーが立ち上がっていなかった。
+  別の窓で `adb nodaemon server` を動かしたままにすると使えた
+- **画面ミラーリングの一覧に「Devilot」が 2 つ出る。** 別の PC の UxPlay が動いたままになっている。
+  名前は同じで見分けられないので、使わないほうの PC で `python tools/devilot.py airplay stop`

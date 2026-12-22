@@ -51,8 +51,8 @@ public class HidService extends Service implements HidPeripheral.Listener {
             stopSelf();
             return START_NOT_STICKY;
         }
-        startForeground(NOTIFICATION_ID, buildNotification("待機中 ("
-                        + (HidPeripheral.keyboardPref(this) ? "マウス + キーボード" : "マウスのみ") + ")"),
+        // 命令が来るたびにここを通るので、つながっている間は「接続中」のまま出し直す
+        startForeground(NOTIFICATION_ID, buildNotification(),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         if (peripheral == null) {
             peripheral = new HidPeripheral(this, this);
@@ -131,15 +131,20 @@ public class HidService extends Service implements HidPeripheral.Listener {
         lastConnected = connected;
         if (uiListener != null) uiListener.onConnectionChanged(device, connected);
         if (peripheral != null) {
-            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(
-                    (connected ? "接続中: " + HidPeripheral.name(device) : "待機中")
-                            + " (" + peripheral.mode() + ")"));
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification());
         }
     }
 
     // ---------------- 通知 ----------------
 
-    private Notification buildNotification(String text) {
+    /** 今の状態の文字。PC 側 (devilot.py) は、この「接続中」と「マウス + キーボード」を見て判断する。 */
+    private String notificationText() {
+        boolean keyboard = peripheral != null ? peripheral.hasKeyboard() : HidPeripheral.keyboardPref(this);
+        return (lastConnected ? "接続中: " + HidPeripheral.name(lastHost) : "待機中")
+                + " (" + (keyboard ? "マウス + キーボード" : "マウスのみ") + ")";
+    }
+
+    private Notification buildNotification() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL, "中継", NotificationManager.IMPORTANCE_LOW));
@@ -152,7 +157,7 @@ public class HidService extends Service implements HidPeripheral.Listener {
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .setContentTitle("Devilot Relay")
-                .setContentText(text)
+                .setContentText(notificationText())
                 .setContentIntent(open)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "停止", stop).build())
